@@ -559,6 +559,21 @@ func sidecarImage() string {
 	return defaultSidecarImage
 }
 
+// sidecarPullPolicy resolves the sidecar image pull policy. Always by default;
+// FLUENCE_SIDECAR_PULL_POLICY=IfNotPresent (deployment config) keeps a
+// kind-loaded local build from being silently replaced by the registry's
+// image of the same tag, which is how an experiment ends up running a
+// sidecar without the provider it was built to test.
+func sidecarPullPolicy() corev1.PullPolicy {
+	switch os.Getenv("FLUENCE_SIDECAR_PULL_POLICY") {
+	case "IfNotPresent":
+		return corev1.PullIfNotPresent
+	case "Never":
+		return corev1.PullNever
+	}
+	return corev1.PullAlways
+}
+
 // ensureSidecarRBAC provisions the per-namespace ServiceAccount/Role/RoleBinding
 // the sidecar uses to patch pods and read PodGroups. Idempotent (create-if-absent).
 func ensureSidecarRBAC(ctx context.Context, m webhook.MutatorAPI, namespace string) {
@@ -618,7 +633,7 @@ func interceptorOps(pod *corev1.Pod) []spec.Op {
 	initc := corev1.Container{
 		Name:            "fluence-stage",
 		Image:           sidecarImage(),
-		ImagePullPolicy: corev1.PullAlways,
+		ImagePullPolicy: sidecarPullPolicy(),
 		Command: []string{"sh", "-c",
 			fmt.Sprintf("python3 -m fluence.stage %s || echo '[fluence] staging skipped (interceptor unavailable)'", StageMountPath)},
 		VolumeMounts: []corev1.VolumeMount{{Name: StageVolumeName, MountPath: StageMountPath}},
@@ -735,7 +750,7 @@ func sidecarContainerOps(m webhook.MutatorAPI, pod *corev1.Pod, observe bool, ex
 		}
 	}
 	sidecar := corev1.Container{
-		Name: SidecarContainerName, Image: sidecarImage(), ImagePullPolicy: corev1.PullAlways,
+		Name: SidecarContainerName, Image: sidecarImage(), ImagePullPolicy: sidecarPullPolicy(),
 		Env: env, VolumeMounts: mounts,
 		Resources: corev1.ResourceRequirements{Requests: corev1.ResourceList{
 			corev1.ResourceCPU: resource.MustParse("100m"), corev1.ResourceMemory: resource.MustParse("256Mi"),
