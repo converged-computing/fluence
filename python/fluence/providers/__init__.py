@@ -23,5 +23,9 @@ from fluence.providers.base import (  # noqa: F401
 )
 
 # Import provider modules so they self-register. Add new providers here.
+# mock registers first: it only ever claims attributes that literally say
+# "mock", while qrmi claims any non-braket qrmi_type, so this order keeps a
+# qrmi_type of "mock" from being taken for a real vendor.
+from fluence.providers import mock  # noqa: F401,E402
 from fluence.providers import braket  # noqa: F401,E402
 from fluence.providers import qrmi  # noqa: F401,E402
