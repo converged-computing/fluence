@@ -108,7 +108,7 @@ done < <(kubectl get pods -l "$SEL" \
 POD="$(kubectl -n kube-system get pods -l app=fluence \
   -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || true)"
 if [ -n "$POD" ] && kubectl -n kube-system logs "$POD" 2>/dev/null \
-     | grep -q "unschedulable: abandoning allocation"; then
+     | grep "unschedulable: abandoning allocation" >/dev/null; then
   log "observed PostFilter abandonment in scheduler log (re-match path exercised)"
 else
   log "note: Fluxion placed on the untainted node directly this run (PostFilter not needed)"

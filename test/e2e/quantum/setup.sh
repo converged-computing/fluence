@@ -43,7 +43,7 @@ log "waiting for nodes to advertise fluxion.flux-framework.org/qpu"
 ok=0
 for i in $(seq 1 60); do
   if kubectl get nodes -o jsonpath='{.items[*].status.allocatable}' 2>/dev/null \
-       | grep -q 'fluxion.flux-framework.org/qpu'; then
+       | grep 'fluxion.flux-framework.org/qpu' >/dev/null; then
     ok=1; break
   fi
   sleep 3
