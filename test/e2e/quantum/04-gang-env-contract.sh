@@ -21,9 +21,15 @@ log "TEST 8: scout/worker env contract, spec layer"
 kubectl apply -f examples/test/e2e/quantum/quantum-gang-pods.yaml
 
 # does container $2 of pod $1 have an env entry named $3 ? (spec-level only)
+# No pipeline: under pipefail, `... | grep -q` returns the SIGPIPE status of
+# the producer when grep short-circuits on a match, so the check fails
+# precisely when the env IS present.
 has_env() {
-  kubectl get pod "$1" -o jsonpath="{.spec.containers[?(@.name=='$2')].env[*].name}" \
-    2>/dev/null | tr ' ' '\n' | grep -qx "$3"
+  local names
+  names="$(kubectl get pod "$1" \
+    -o jsonpath="{.spec.containers[?(@.name=='$2')].env[*].name}" 2>/dev/null)"
+  case " $names " in *" $3 "*) return 0 ;; esac
+  return 1
 }
 # value of env $3 in container $2 of pod $1 (empty if absent)
 env_val() {
